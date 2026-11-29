@@ -46,7 +46,15 @@
     .field, .select { width: 100%; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; outline: none; }
     .field:focus, .select:focus, button:focus-visible { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(77,118,255,.2); outline: none; }
     .download { display: inline-flex; align-items: center; justify-content: center; color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--panel); white-space: nowrap; }
-    .list { display: grid; gap: 26px; padding-bottom: 60px; }
+    .list { display: grid; gap: 38px; padding-bottom: 60px; }
+    .status-section { display: grid; gap: 26px; }
+    .status-header { --status-accent: var(--blue); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--status-accent) 45%, var(--line)); border-left: 5px solid var(--status-accent); border-radius: 10px; background: color-mix(in srgb, var(--status-accent) 8%, var(--panel)); }
+    .status-header[data-status="checked"] { --status-accent: var(--green); }
+    .status-header[data-status="unused"] { --status-accent: var(--yellow); }
+    .status-title { display: flex; align-items: center; gap: 10px; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--status-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--status-accent) 72%, transparent); }
+    .status-header h2 { margin: 0; font-size: clamp(20px,2.4vw,29px); letter-spacing: -.035em; }
+    .status-header strong { color: var(--status-accent); font: 800 12px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; }
     .destination-section { display: grid; gap: 14px; }
     .destination-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 9px; border-bottom: 2px solid var(--blue); }
     .destination-header h2 { margin: 0; font-size: clamp(22px,3vw,34px); letter-spacing: -.04em; }
@@ -270,20 +278,33 @@
         return;
       }
       const destinations = ['AG Sent', 'IQ Sent', 'CI Sold', 'Other Sold'];
-      $('list').innerHTML = destinations.map(destination => {
-        const destinationRows = rows.filter(account => account.group === destination);
-        if (!destinationRows.length) return '';
-        const tiers = tierOrder.map(tier => {
-          const tierRows = destinationRows.filter(account => account.tier === tier);
-          if (!tierRows.length) return '';
-          return `<section class="tier-section">
-            <div class="tier-header">${escapeHtml(tier)} <span>${tierRows.length} account${tierRows.length === 1 ? '' : 's'}</span></div>
-            <div class="tier-accounts">${tierRows.map(card).join('')}</div>
+      const statusLabels = { pending: 'Pending', checked: 'Checked', unused: 'Unused' };
+      const visibleStatuses = state.filters.status ? [state.filters.status] : ['pending', 'checked', 'unused'];
+      $('list').innerHTML = visibleStatuses.map(status => {
+        const statusRows = rows.filter(account => statusOf(account) === status);
+        if (!statusRows.length) return '';
+        const destinationSections = destinations.map(destination => {
+          const destinationRows = statusRows.filter(account => account.group === destination);
+          if (!destinationRows.length) return '';
+          const tiers = tierOrder.map(tier => {
+            const tierRows = destinationRows.filter(account => account.tier === tier);
+            if (!tierRows.length) return '';
+            return `<section class="tier-section">
+              <div class="tier-header">${escapeHtml(tier)} <span>${tierRows.length} account${tierRows.length === 1 ? '' : 's'}</span></div>
+              <div class="tier-accounts">${tierRows.map(card).join('')}</div>
+            </section>`;
+          }).join('');
+          return `<section class="destination-section">
+            <header class="destination-header"><h2>${escapeHtml(destination)}</h2><span>${destinationRows.length} shown</span></header>
+            ${tiers}
           </section>`;
         }).join('');
-        return `<section class="destination-section">
-          <header class="destination-header"><h2>${escapeHtml(destination)}</h2><span>${destinationRows.length} shown</span></header>
-          ${tiers}
+        return `<section class="status-section">
+          <header class="status-header" data-status="${status}">
+            <div class="status-title"><i class="status-dot"></i><h2>${statusLabels[status]}</h2></div>
+            <strong>${statusRows.length} account${statusRows.length === 1 ? '' : 's'}</strong>
+          </header>
+          ${destinationSections}
         </section>`;
       }).join('');
     }
