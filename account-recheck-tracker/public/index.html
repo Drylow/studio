@@ -46,7 +46,16 @@
     .field, .select { width: 100%; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; outline: none; }
     .field:focus, .select:focus, button:focus-visible { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(77,118,255,.2); outline: none; }
     .download { display: inline-flex; align-items: center; justify-content: center; color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--panel); white-space: nowrap; }
-    .list { display: grid; gap: 10px; padding-bottom: 60px; }
+    .list { display: grid; gap: 26px; padding-bottom: 60px; }
+    .destination-section { display: grid; gap: 14px; }
+    .destination-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 9px; border-bottom: 2px solid var(--blue); }
+    .destination-header h2 { margin: 0; font-size: clamp(22px,3vw,34px); letter-spacing: -.04em; }
+    .destination-header span { color: var(--muted); font: 700 12px ui-monospace, monospace; }
+    .tier-section { display: grid; gap: 8px; }
+    .tier-header { display: flex; align-items: center; gap: 10px; color: var(--yellow); font: 800 13px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; }
+    .tier-header::after { content: ''; height: 1px; flex: 1; background: var(--line); }
+    .tier-header span { color: var(--muted); font-size: 11px; letter-spacing: 0; }
+    .tier-accounts { display: grid; gap: 10px; }
     .account { --state: var(--line); display: grid; grid-template-columns: 6px minmax(210px,.85fr) minmax(300px,1.45fr) auto; min-height: 104px; border: 1px solid var(--line); background: linear-gradient(110deg, rgba(23,33,49,.95), rgba(13,19,28,.98)); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 26px rgba(0,0,0,.18); }
     .account[data-status="checked"] { --state: var(--green); }
     .account[data-status="unused"] { --state: var(--yellow); }
@@ -70,9 +79,9 @@
     .review { display: grid; width: 230px; align-content: center; gap: 8px; border-left: 1px solid var(--line); }
     .status-actions { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
     .status-btn { border: 1px solid var(--line); background: #0c121b; border-radius: 7px; padding: 7px 5px; cursor: pointer; font-size: 11px; }
-    .status-btn[data-value="checked"].active { color: #071a11; background: var(--green); border-color: var(--green); font-weight: 800; }
-    .status-btn[data-value="unused"].active { color: #211a05; background: var(--yellow); border-color: var(--yellow); font-weight: 800; }
-    .status-btn[data-value="pending"].active { background: var(--blue); border-color: var(--blue); font-weight: 800; }
+    .status-btn[data-status-set="checked"].active { color: #071a11; background: var(--green); border-color: var(--green); font-weight: 800; }
+    .status-btn[data-status-set="unused"].active { color: #211a05; background: var(--yellow); border-color: var(--yellow); font-weight: 800; }
+    .status-btn[data-status-set="pending"].active { background: var(--blue); border-color: var(--blue); font-weight: 800; }
     .note { width: 100%; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 6px 1px; font-size: 12px; outline: none; }
     .stamp { color: var(--muted); font: 10px ui-monospace, monospace; min-height: 14px; }
     .empty { text-align: center; border: 1px dashed var(--line); color: var(--muted); padding: 50px; border-radius: 12px; }
@@ -150,7 +159,7 @@
       <select id="tier" class="select"><option value="">All tiers</option></select>
       <select id="status" class="select">
         <option value="">All statuses</option>
-        <option value="pending">Pending</option>
+        <option value="pending" selected>Pending</option>
         <option value="checked">Checked</option>
         <option value="unused">Unused</option>
       </select>
@@ -164,7 +173,7 @@
   <script>
     const $ = id => document.getElementById(id);
     const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
-    const state = { accounts: [], statuses: {}, filters: { search: '', destination: '', tier: '', status: '' } };
+    const state = { accounts: [], statuses: {}, filters: { search: '', destination: '', tier: '', status: 'pending' } };
     const tierOrder = ['10K+','5K+','3K+','2K+','1K+','500+','300+','200+','100+','1-99','0 impressions'];
 
     function toast(message) {
@@ -256,7 +265,27 @@
     function render() {
       updateStats();
       const rows = filtered();
-      $('list').innerHTML = rows.length ? rows.map(card).join('') : '<div class="empty">No accounts match these filters.</div>';
+      if (!rows.length) {
+        $('list').innerHTML = '<div class="empty">No accounts match these filters.</div>';
+        return;
+      }
+      const destinations = ['AG Sent', 'IQ Sent', 'CI Sold', 'Other Sold'];
+      $('list').innerHTML = destinations.map(destination => {
+        const destinationRows = rows.filter(account => account.group === destination);
+        if (!destinationRows.length) return '';
+        const tiers = tierOrder.map(tier => {
+          const tierRows = destinationRows.filter(account => account.tier === tier);
+          if (!tierRows.length) return '';
+          return `<section class="tier-section">
+            <div class="tier-header">${escapeHtml(tier)} <span>${tierRows.length} account${tierRows.length === 1 ? '' : 's'}</span></div>
+            <div class="tier-accounts">${tierRows.map(card).join('')}</div>
+          </section>`;
+        }).join('');
+        return `<section class="destination-section">
+          <header class="destination-header"><h2>${escapeHtml(destination)}</h2><span>${destinationRows.length} shown</span></header>
+          ${tiers}
+        </section>`;
+      }).join('');
     }
 
     async function setStatus(cardElement, newStatus) {
