@@ -1,0 +1,18 @@
+name: account-recheck
+services:
+  account-recheck:
+    build: .
+    image: account-recheck:latest
+    container_name: account-recheck
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    networks:
+      - pangolin
+
+networks:
+  pangolin:
+    external: true
+    name: pangolin_pangolin
+
