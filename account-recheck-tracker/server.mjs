@@ -106,7 +106,7 @@ async function serveStatic(pathname, res) {
 }
 
 function exportText(status) {
-  const selected = accounts.filter(account => (state.statuses[account.id]?.status || 'pending') === status);
+  const selected = accounts.filter(account => (state.statuses[account.id]?.status || 'unreviewed') === status);
   const blocks = selected.map(account => {
     const lines = [
       `Account ID: ${account.id}`,
@@ -160,11 +160,11 @@ createServer(async (req, res) => {
       let body;
       try { body = JSON.parse(await readBody(req) || '{}'); } catch { return json(res, 400, { error: 'Invalid request.' }); }
       const id = String(body.id || '');
-      const status = String(body.status || 'pending');
+      const status = String(body.status || 'unreviewed');
       const note = String(body.note || '').slice(0, 240);
       if (!accounts.some(account => account.id === id)) return json(res, 404, { error: 'Account not found.' });
-      if (!['pending', 'checked', 'unused'].includes(status)) return json(res, 400, { error: 'Invalid status.' });
-      if (status === 'pending' && !note) delete state.statuses[id];
+      if (!['unreviewed', 'pending', 'checked', 'unused'].includes(status)) return json(res, 400, { error: 'Invalid status.' });
+      if (status === 'unreviewed' && !note) delete state.statuses[id];
       else state.statuses[id] = { status, note, at: new Date().toISOString() };
       state.updatedAt = new Date().toISOString();
       await persist();
@@ -173,7 +173,7 @@ createServer(async (req, res) => {
 
     if (pathname === '/api/export' && req.method === 'GET') {
       const status = String(url.searchParams.get('status') || 'unused');
-      if (!['checked', 'unused', 'pending'].includes(status)) return json(res, 400, { error: 'Invalid status.' });
+      if (!['unreviewed', 'pending', 'checked', 'unused'].includes(status)) return json(res, 400, { error: 'Invalid status.' });
       const body = exportText(status);
       res.writeHead(200, { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="recheck-${status}.txt"`, 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
       return res.end(body);
