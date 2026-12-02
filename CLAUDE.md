@@ -489,7 +489,7 @@ fait surprenant chiffré, dans le style visuel de @archibald.media (pixel, fond 
 vif à la place de son rouge), vidéos codées en HTML/JavaScript, voix ElevenLabs v4 via Algrow.
 Tout est décrit dans [tiktok_engine/README.md](tiktok_engine/README.md) : règles de l'utilisateur,
 moteur, paquet livré (vidéo qualité max + 3 miniatures + description), coût par vidéo, vidéos livrées.
-Fabrication automatique : routine quotidienne (vers 8 h 47) qui suit
+**Autoposting ARRÊTÉ le 2 déc. 2026 (l'utilisateur : « arrête l'autoposting tiktok »)** : routine quotidienne désactivée, les 2 posts Zernio encore programmés (Mark Twain, Darwin) annulés ; ne rien reprogrammer sans sa demande. Avant : fabrication automatique, routine quotidienne (vers 8 h 47) qui suit
 [tiktok_engine/ROUTINE.md](tiktok_engine/ROUTINE.md) et garde une semaine d'avance, 2 vidéos par jour
 publiées toutes seules à 7 h et 19 h par **Zernio** (`tiktok_engine/zernio.py`, clé `ZERNIO_API_KEY`).
 Une vidéo à la main :
